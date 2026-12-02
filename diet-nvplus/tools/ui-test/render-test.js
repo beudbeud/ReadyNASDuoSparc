@@ -2,7 +2,7 @@
 const fs = require('fs'), els = {};
 const mk = () => ({ style:{}, dataset:{}, children:[], classList:{ set:new Set(), toggle(c,on){ on?this.set.add(c):this.set.delete(c); }, add(c){this.set.add(c)}, remove(c){this.set.delete(c)} }, querySelector:()=>mk(), textContent:'', innerHTML:'', title:'' });
 const $el = s => els[s] || (els[s] = mk());
-global.navigator = { languages: ['fr-FR', 'fr'] };
+Object.defineProperty(global, 'navigator', { value: { languages: ['fr-FR', 'fr'] }, configurable: true });
 global.document = { querySelector:$el, querySelectorAll:()=>[], addEventListener(){}, body:$el('body'), visibilityState:'hidden', title:'' };
 global.performance = { now:()=>0 }; global.fetch = async()=>{ throw new Error('pas de réseau'); };
 global.setTimeout = ()=>0; global.clearTimeout = ()=>{};

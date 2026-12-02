@@ -1,4 +1,4 @@
-name: Build SPARC binaries
+name: Test DIET and build SPARC add-ons
 
 on:
   push:
@@ -15,19 +15,43 @@ permissions:
   contents: read
 
 jobs:
+  ui-tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install BusyBox for API tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y busybox-static
+      - name: Run hardware-free UI and API suites
+        working-directory: diet-nvplus
+        run: |
+          set -e
+          for test in run.sh shares-test.sh users-test.sh sys-test.sh alerts-test.sh; do
+            sh "tools/ui-test/$test"
+          done
+
   sparc:
-    # Change these three inputs for another project. '.' copies the repo root;
-    # artifact_paths selects outputs relative to /root/ci-build in the guest.
     uses: ./.github/workflows/sparc-build.yml
     with:
-      source_directory: diet-nvplus/tools
+      source_directory: diet-nvplus
       build_command: |
         uname -m
         gcc --version
+        cd tools
         gcc -O2 -mcpu=v7 -o sdiv-test sdiv-test.c
         ls -lh sdiv-test
         ./sdiv-test 0
-      artifact_paths: sdiv-test
+        cd ../src
+        sh prepare_tree.sh ../DIET_2.9.bin
+        sh build_addon.sh
+      artifact_paths: |
+        tools/sdiv-test
+        src/out/DIET_2.9.1.bin
+        src/out/DIET_remove_2.9.1.bin
 
   consume:
     needs: sparc
@@ -41,11 +65,20 @@ jobs:
           name: readynas-sparc-build
           path: build-output
 
-      - name: Verify returned binary
+      - name: Verify SPARC binary and add-on packages
         run: |
           set -euo pipefail
-          test -s build-output/sdiv-test
-          file build-output/sdiv-test
-          readelf -h build-output/sdiv-test
-          sha256sum build-output/sdiv-test
-          readelf -h build-output/sdiv-test | grep -Eiq 'Machine:.*sparc'
+          test -s build-output/tools/sdiv-test
+          file build-output/tools/sdiv-test
+          readelf -h build-output/tools/sdiv-test
+          readelf -h build-output/tools/sdiv-test | grep -Eiq 'Machine:.*sparc'
+          for package in build-output/src/out/DIET_2.9.1.bin build-output/src/out/DIET_remove_2.9.1.bin; do
+            test -s "$package"
+            expected=$(dd if="$package" bs=512 count=1 2>/dev/null | tr '\000' '\n' | sed -n 's/.*md5sum=\([[:xdigit:]]\{32\}\).*/\1/p')
+            test -n "$expected"
+            actual=$(dd if="$package" bs=512 skip=1 2>/dev/null | md5sum | cut -d' ' -f1)
+            test "$actual" = "$expected"
+            dd if="$package" bs=512 skip=1 2>/dev/null | tar -tf - | grep -Fx './install.sh'
+            sha256sum "$package"
+          done
+          dd if=build-output/src/out/DIET_2.9.1.bin bs=512 skip=1 2>/dev/null | tar -xOf - ./diet.tgz | tar -tzf - | grep -Fx './sbin/diet-hwmon'

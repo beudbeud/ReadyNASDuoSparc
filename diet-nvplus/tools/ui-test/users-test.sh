@@ -17,7 +17,7 @@ printf 'root:x:0:0:root:/root:/bin/sh\nnobody:x:65534:65534:nobody:/:/bin/false\
 printf 'root:x:0:\nusers:x:100:\n' > "$T/group"
 printf '#\n# SMB password file.\n#\nadmin:98:X:Y:[U ]:LCT-1:\nalice:1002:X:Y:[U ]:LCT-1:\n' > "$T/smbpasswd"
 fails=0
-E="env PATH=$T/bin:$PATH DIET_PASSWD=$T/passwd DIET_SMBPW=$T/smbpasswd DIET_SMBPASSWD=$T/bin/smbpasswd DIET_DATA=/c"
+E="env PATH=$T/bin:$PATH DIET_HTTPD=$T/bin/httpd DIET_PASSWD=$T/passwd DIET_SMBPW=$T/smbpasswd DIET_SMBPASSWD=$T/bin/smbpasswd DIET_DATA=/c"
 get()  { $E REQUEST_METHOD=GET QUERY_STRING="a=users&l=fr" busybox ash $API | tr -d '\r' | tail -1; }
 post() { printf %s "$2" | $E REQUEST_METHOD=POST HTTP_X_DIET=1 CONTENT_LENGTH=${#2} QUERY_STRING="a=$1&l=fr" busybox ash $API | tr -d '\r'; }
 ok()   { echo "ok   $1"; }

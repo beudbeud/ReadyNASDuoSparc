@@ -3,6 +3,7 @@
 #   GET  ?a=status | config | hist | log&f=boot|hotplug|dmesg|smbd|nmbd | smart&d=hdc
 #   GET  ?a=shares | users | sys
 #   POST ?a=lcd|spindown|samba|reboot|poweroff|raidiator|config|share_add|share_del|share_set|user_set|user_del|sys_set|notify_test  (nur mit Header X-Diet: 1)
+# DIET_HTTPD allows the hardware-free tests to supply a BusyBox httpd decoder.
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 CONF=/etc/diet.conf
 KEYS="SPINDOWN_MIN FAN_PWM_MIN FAN_PWM_MAX TEMP_LOW TEMP_HIGH TEMP_CRIT DISK_HIGH DISK_CRIT LCD_TIMEOUT"
@@ -229,7 +230,7 @@ users_change() {
     k=${kv%%=*}; v=${kv#*=}
     case "$k" in
       name) case "$v" in ''|-*|*[!A-Za-z0-9_-]*) fail "400 Bad Request" "$(tx "Nom d’utilisateur invalide : lettres, chiffres, - et _ uniquement" "Ungültiger Benutzername: nur Buchstaben, Ziffern, - und _" "Invalid user name: letters, digits, - and _ only")";; esac; name=$v ;;
-      pw)   pw=$(httpd -d "$v") ;;
+      pw)   pw=$(${DIET_HTTPD:-httpd} -d "$v") ;;
     esac
   done
   [ -n "$name" ] && [ ${#name} -le 31 ] || fail "400 Bad Request" "$(tx "Nom d’utilisateur invalide" "Ungültiger Benutzername" "Invalid user name")"
@@ -292,7 +293,7 @@ sys_set() {
   host=""; lang=""; tz=""; net=""; ip=""; mask=""; gw=""; dns=""; tgtoken=""; tgchat=""
   for kv in $(echo "$BODY" | tr '&' ' '); do
     k=${kv%%=*}
-    case "$k" in host|lang|tz|net|ip|mask|gw|dns|tgtoken|tgchat) v=$(httpd -d "${kv#*=}"); eval "$k=\$v";; esac
+    case "$k" in host|lang|tz|net|ip|mask|gw|dns|tgtoken|tgchat) v=$(${DIET_HTTPD:-httpd} -d "${kv#*=}"); eval "$k=\$v";; esac
   done
   case "$host" in ''|-*|*[!a-z0-9-]*) fail "400 Bad Request" "$(tx "Nom du NAS invalide : minuscules, chiffres et tirets" "Ungültiger NAS-Name: Kleinbuchstaben, Ziffern und Bindestriche" "Invalid NAS name: lowercase letters, digits and dashes")";; esac
   [ ${#host} -le 15 ] || fail "400 Bad Request" "$(tx "Nom du NAS trop long (15 caractères au plus)" "NAS-Name zu lang (höchstens 15 Zeichen)" "NAS name too long (15 characters max.)")"
