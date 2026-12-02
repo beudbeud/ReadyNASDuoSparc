@@ -39,7 +39,12 @@ while true; do
   # Alarm / Notabschaltung (2 Messungen in Folge)
   if [ $T -ge $TEMP_CRIT -o $DTMAX -ge $DISK_CRIT ]; then HOT=$((HOT+1)); log "$(tx "SURCHAUFFE carte=${T}C disques=${DTMAX}C ($HOT)" "ÜBERTEMPERATUR Board=${T}C Platten=${DTMAX}C ($HOT)" "OVERHEATING board=${T}C disks=${DTMAX}C ($HOT)")"
     bl 1; lcd 2 "$(tx "SURCHAUFFE ${T}C" "UEBERTEMP ${T}C" "OVERHEAT ${T}C")"
-    if [ $HOT -ge 2 ]; then log "$(tx "Arrêt d’urgence !" "Notabschaltung!" "Emergency shutdown!")"; /sbin/diet-notify "$(tx "ARRÊT D’URGENCE : surchauffe ${T}C" "NOTABSCHALTUNG: Überhitzung ${T}C" "EMERGENCY SHUTDOWN: overheating ${T}C")" >/dev/null 2>&1; : > /var/run/poweroff; poweroff; fi
+    if [ $HOT -ge 2 ]; then
+      log "$(tx "Arrêt d’urgence !" "Notabschaltung!" "Emergency shutdown!")"
+      : > /var/run/poweroff
+      /sbin/diet-notify "$(tx "ARRÊT D’URGENCE : surchauffe ${T}C" "NOTABSCHALTUNG: Überhitzung ${T}C" "EMERGENCY SHUTDOWN: overheating ${T}C")" >/dev/null 2>&1 &
+      poweroff
+    fi
   else HOT=0; fi
   [ "$RPM" -lt 300 ] 2>/dev/null && log "$(tx "ATTENTION : ventilateur à ${RPM} tr/min" "WARNUNG: Lüfter ${RPM} U/min" "WARNING: fan at ${RPM} rpm")"
   # Verlauf fuer die Web-Oberflaeche: Zeit, Temperatur (- = unbekannt), Drehzahl, Stufe; etwa 12 Stunden

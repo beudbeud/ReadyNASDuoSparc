@@ -112,7 +112,9 @@ spindown, Samba (SMB2, Linux cifs client), NFSv3, web UI, fallback to RAIDiator.
 **Not yet tested on real hardware:** a fresh install on a box that never had DIET (only in emulation
 with a copy of a real RAIDiator root), and `DIET_remove`. Feedback welcome.
 Other models are refused by the installer, except the Duo v1 (see below).
-The web UI is French in this branch (it replaced the German one).
+The web UI supports French, German, and English. It follows the browser language by default
+(English for other languages), and the FR/DE/EN selector remembers the choice in that browser.
+The system language for logs and notifications is configured separately under System settings.
 
 ### ReadyNAS Duo v1 (X-RAID)
 

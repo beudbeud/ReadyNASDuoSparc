@@ -4,6 +4,7 @@ cd "$(dirname "$0")" || exit 1
 R=$(pwd)/../../src/rootfs; API=$R/www/cgi-bin/api
 T=$(mktemp -d); trap 'rm -rf "$T"' EXIT
 mkdir -p "$T/bin" "$T/etc/samba"
+cp "$R/etc/diet-lang.sh" "$T/etc/diet-lang.sh"
 printf '#!/bin/sh\nexec busybox httpd "$@"\n' > "$T/bin/httpd"
 # faux wget : journalise ses arguments, répond comme Telegram selon le jeton
 cat > "$T/bin/wget" <<EOS
@@ -65,6 +66,10 @@ out=$(post sys_set "host=mon-nas&tz=$TZP&net=dhcp&tgtoken=&tgchat=");          c
 out=$(post sys_set "host=mon-nas&lang=de&tz=$TZP&net=dhcp&tgchat=");           check "langue du système enregistrée" 'Enregistré'
 [ "$(cat "$T/etc/diet-lang")" = de ] && ok "fichier de langue écrit" || ko "diet-lang" "$(cat "$T/etc/diet-lang" 2>&1)"
 out=$(get);                                                        check "langue du système relue" '"lang":"de"'
+out=$(post sys_set "host=mon-nas&tz=$TZP&net=dhcp&tgtoken=111%3Abon&tgchat=77"); check "Telegram réactivé" 'Enregistré'
+out=$(post notify_test "");                                        check "réponse API toujours en français" 'Notification envoyée'
+msg=$(printf '%s' 'Testnachricht von der Weboberfläche' | od -An -tx1 | tr -d ' \n' | sed 's/\(..\)/%\1/g')
+grep -Fq "$msg" "$T/wget.log" && ok "message Telegram en allemand" || ko "langue Telegram" "$(tail -1 "$T/wget.log")"
 out=$(post sys_set "host=mon-nas&tz=$TZP&net=dhcp&tgchat=");                   check "sans langue indiquée, la langue reste" 'Enregistré'
 [ "$(cat "$T/etc/diet-lang")" = de ] && ok "langue inchangée" || ko "diet-lang" "$(cat "$T/etc/diet-lang")"
 out=$(post sys_set "host=mon-nas&lang=it&tz=$TZP&net=dhcp&tgchat=");           check "langue inconnue refusée" '^HTTP/1.1 400'

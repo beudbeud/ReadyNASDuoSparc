@@ -15,6 +15,7 @@ qp() { echo "&$QUERY_STRING&" | sed -n "s/.*&$1=\([A-Za-z0-9_]*\)&.*/\1/p"; }
 # Sprache der Meldungen: ?l=fr|de|en (setzt die Oberflaeche), sonst Englisch. tx "fr" "de" "en"
 case "$(echo "&$QUERY_STRING&" | sed -n 's/.*&l=\([a-z]*\)&.*/\1/p')" in fr) L=fr;; de) L=de;; *) L=en;; esac
 tx() { case $L in fr) printf '%s' "$1";; de) printf '%s' "$2";; *) printf '%s' "$3";; esac; }
+sys_tx() ( . "$ETC/diet-lang.sh"; tx "$1" "$2" "$3" )
 esc() { sed 's/\\/\\\\/g; s/"/\\"/g'; }
 bg() { setsid sh -c "$1" </dev/null >/dev/null 2>&1 & }
 
@@ -125,7 +126,7 @@ config_set() {
   for d in $DISKS; do hdparm -S $S /dev/$d >/dev/null 2>&1; done
   killall diet-hwmon 2>/dev/null
   bg /sbin/diet-hwmon
-  echo "[$(cut -d' ' -f1 /proc/uptime)] Réglages modifiés depuis l’interface web ($REMOTE_ADDR)" >> /var/log/boot.log
+  echo "[$(cut -d' ' -f1 /proc/uptime)] $(sys_tx "Réglages modifiés depuis l’interface web" "Einstellungen über Web geändert" "Settings changed from the web interface") ($REMOTE_ADDR)" >> /var/log/boot.log
   ok "$(tx "Enregistré et appliqué" "Gespeichert und angewendet" "Saved and applied")"
 }
 
@@ -347,7 +348,7 @@ sys_set() {
 }
 
 notify_test() {
-  out=$($NOTIFY "message de test envoyé depuis l’interface web" 2>&1); rc=$?
+  out=$($NOTIFY "$(sys_tx "Message de test envoyé depuis l’interface web" "Testnachricht von der Weboberfläche" "Test message sent from the web interface")" 2>&1); rc=$?
   [ $rc -eq 0 ] && { ok "$(tx "Notification envoyée" "Nachricht gesendet" "Notification sent")"; return; }
   [ $rc -eq 2 ] && fail "400 Bad Request" "$(tx "Telegram n’est pas configuré : enregistrer d’abord le jeton et l’identifiant" "Telegram ist nicht eingerichtet: zuerst Token und Chat-ID speichern" "Telegram is not set up: save the token and chat ID first")"
   fail "502 Bad Gateway" "$(tx "Échec de l’envoi" "Senden fehlgeschlagen" "Sending failed") : $(echo "$out" | tr -d '\r' | cut -c1-200)"
